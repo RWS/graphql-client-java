@@ -1,11 +1,10 @@
 package com.sdl.web.pca.client.jsonmapper;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.deser.std.StdDeserializer;
+
 import com.sdl.web.pca.client.contentmodel.generated.Component;
 import com.sdl.web.pca.client.contentmodel.generated.ComponentPresentation;
 import com.sdl.web.pca.client.contentmodel.generated.Item;
@@ -16,40 +15,27 @@ import com.sdl.web.pca.client.contentmodel.generated.StructureGroup;
 import com.sdl.web.pca.client.contentmodel.generated.Template;
 import com.sdl.web.pca.client.util.ItemTypes;
 
-import java.io.IOException;
-
 public class ItemDeserializer extends StdDeserializer<Item> {
-    private ObjectMapper mapper;
 
-    public ItemDeserializer(Class<Item> itemClass, ObjectMapper mapper) {
+    public ItemDeserializer(Class<Item> itemClass) {
         super(itemClass);
-        this.mapper = mapper;
     }
 
     @Override
-    public Item deserialize(JsonParser parser, DeserializationContext ctxt) throws IOException {
-        JsonNode node = parser.getCodec().readTree(parser);
+    public Item deserialize(JsonParser parser, DeserializationContext context) {
+        JsonNode node = context.readTree(parser);
 
         ItemTypes type = ItemTypes.getById(node.get("itemType").asInt());
 
-        switch (type) {
-            case PUBLICATION:
-                return mapper.treeToValue(node, Publication.class);
-            case COMPONENT:
-                return mapper.treeToValue(node, Component.class);
-            case PUBLICATION_TARGET:
-            case KEYWORD:
-                return mapper.treeToValue(node, Keyword.class);
-            case PAGE:
-                return mapper.treeToValue(node, Page.class);
-            case STRUCTURE_GROUP:
-                return mapper.treeToValue(node, StructureGroup.class);
-            case COMPONENT_TEMPLATE:
-                return mapper.treeToValue(node, Template.class);
-            case COMPONENT_PRESENTATION:
-                return mapper.treeToValue(node, ComponentPresentation.class);
-            default:
-                throw new JsonMappingException(parser, "Unable to deserialize Item " + type.name());
-        }
+        return switch (type) {
+            case PUBLICATION -> context.readTreeAsValue(node, Publication.class);
+            case COMPONENT -> context.readTreeAsValue(node, Component.class);
+            case PUBLICATION_TARGET, KEYWORD -> context.readTreeAsValue(node, Keyword.class);
+            case PAGE -> context.readTreeAsValue(node, Page.class);
+            case STRUCTURE_GROUP -> context.readTreeAsValue(node, StructureGroup.class);
+            case COMPONENT_TEMPLATE -> context.readTreeAsValue(node, Template.class);
+            case COMPONENT_PRESENTATION -> context.readTreeAsValue(node, ComponentPresentation.class);
+            default -> context.reportInputMismatch(Item.class, "Unable to deserialize Item " + type);
+        };
     }
 }

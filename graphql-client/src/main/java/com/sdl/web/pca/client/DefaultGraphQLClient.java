@@ -1,8 +1,11 @@
 package com.sdl.web.pca.client;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.EnumFeature;
+import tools.jackson.databind.json.JsonMapper;
 import com.sdl.web.pca.client.auth.Authentication;
 import com.sdl.web.pca.client.exception.GraphQLClientException;
 import com.sdl.web.pca.client.exception.UnauthorizedException;
@@ -20,6 +23,7 @@ import org.apache.http.impl.conn.DefaultProxyRoutePlanner;
 import org.slf4j.Logger;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,12 +35,14 @@ import static org.slf4j.LoggerFactory.getLogger;
 
 public class DefaultGraphQLClient implements GraphQLClient {
     private static final Logger LOG = getLogger(DefaultGraphQLClient.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
-    static {
-        MAPPER.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        MAPPER.configure(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, false);
-        MAPPER.configure(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS, false);
-    }
+    private static final ObjectMapper MAPPER = JsonMapper.builder()
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+            .disable(EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
+            .disable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .disable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
+            .disable(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY)
+            .build();
 
     private final Authentication auth;
     private final String endpoint;
@@ -68,7 +74,7 @@ public class DefaultGraphQLClient implements GraphQLClient {
         String proxyHost = secure ? System.getProperty("https.proxyHost") : System.getProperty("http.proxyHost");
         if (proxyHost != null) {
             String proxyPort = secure ? System.getProperty("https.proxyPort") : System.getProperty("http.proxyPort");
-            LOG.info("Creating proxy with Host [" + proxyHost +"] and Port [" + proxyPort + "] for Endpoint [" + endpoint + "]");
+            LOG.info("Creating proxy with Host [{}] and Port [{}] for Endpoint [{}]", proxyHost, proxyPort, endpoint);
             return new HttpHost(proxyHost, proxyPort != null ? Integer.parseInt(proxyPort) : -1);
         }
         return null;
@@ -83,7 +89,7 @@ public class DefaultGraphQLClient implements GraphQLClient {
     public String execute(String jsonEntity, int timeoutInMillis) throws UnauthorizedException, GraphQLClientException {
         LOG.debug("Requested entity: {}", jsonEntity);
         HttpPost httpPost = new HttpPost(endpoint);
-        defaultHeaders.forEach((key, value) -> httpPost.addHeader(key, value));
+        defaultHeaders.forEach(httpPost::addHeader);
 
         if (timeoutInMillis > 0) {
             RequestConfig params = RequestConfig.custom().setConnectTimeout(timeoutInMillis).setSocketTimeout(timeoutInMillis).build();
@@ -99,11 +105,11 @@ public class DefaultGraphQLClient implements GraphQLClient {
 
         //Execute and get the response.
         CloseableHttpClient httpClient = createHttpClient();
-        LOG.trace("Before call to Tridion content service: System.currentTimeMillis --> " + System.currentTimeMillis() + " --> endpoint (" + endpoint + ") --> jsonEntity (" + jsonEntity + ")");
+        LOG.trace("Before call to Tridion content service: System.currentTimeMillis --> {} --> endpoint ({}) --> jsonEntity ({})", System.currentTimeMillis(), endpoint, jsonEntity);
         try (CloseableHttpResponse response = httpClient.execute(httpPost)) {
-            LOG.trace("After call to Tridion content service: System.currentTimeMillis --> " + System.currentTimeMillis() + " --> endpoint (" + endpoint + ") --> jsonEntity (" + jsonEntity + ")");
+            LOG.trace("After call to Tridion content service: System.currentTimeMillis --> {} --> endpoint ({}) --> jsonEntity ({})", System.currentTimeMillis(), endpoint, jsonEntity);
             InputStream contentStream = response.getEntity().getContent();
-            String contentString = IOUtils.toString(contentStream, "UTF-8");
+            String contentString = IOUtils.toString(contentStream, StandardCharsets.UTF_8);
             if (response.getStatusLine().getStatusCode() != SC_OK) {
                 if (response.getStatusLine().getStatusCode() == SC_UNAUTHORIZED) {
                     throw new UnauthorizedException("Unable to retrieve requested entity, message: " + contentString);
@@ -125,7 +131,7 @@ public class DefaultGraphQLClient implements GraphQLClient {
         try {
             String stringRequest = MAPPER.writeValueAsString(request);
             return execute(stringRequest, request.getTimeout());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new GraphQLClientException("Unable to serialize request: " + request.toString(), e);
         }
     }
@@ -136,6 +142,7 @@ public class DefaultGraphQLClient implements GraphQLClient {
      * @param header HTTP Header name
      * @param value HTTP Header value
      */
+    @Deprecated
     @Override
     public void addDefaultHeader(String header, String value) {
         this.defaultHeaders.put(header, value);

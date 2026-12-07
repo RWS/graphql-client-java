@@ -7,23 +7,24 @@ import org.apache.http.HttpStatus;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpUriRequest;
 import org.apache.http.impl.client.CloseableHttpClient;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.Mock;
-import org.mockito.runners.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
 import java.util.HashMap;
 
-import static org.junit.Assert.assertEquals;
-import static org.mockito.Matchers.any;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class DefaultGraphQLClientTest {
     private static final String HOST = "http://localhost:8081/udp/content";
     private static final String REQUEST = "{\"query\":\"{items(filter:{namespaceIds:[1],itemTypes:[PUBLICATION]}," +
@@ -43,7 +44,7 @@ public class DefaultGraphQLClientTest {
 
     private DefaultGraphQLClient client;
 
-    @Before
+    @BeforeEach
     public void setup() {
         client = spy(new DefaultGraphQLClient(HOST, new HashMap<>(), null));
         doReturn(httpClient).when(client).createHttpClient();
@@ -74,21 +75,23 @@ public class DefaultGraphQLClientTest {
         assertEquals(RESPONSE, result);
     }
 
-    @Test(expected = GraphQLClientException.class)
+    @Test
     public void failedHttpClientRequest() throws Exception {
-        when(httpClient.execute(any(HttpUriRequest.class))).thenThrow(IOException.class);
-
-        client.execute(REQUEST);
+        assertThrows(GraphQLClientException.class, () -> {
+            when(httpClient.execute(any(HttpUriRequest.class))).thenThrow(IOException.class);
+            client.execute(REQUEST);
+        });
     }
 
-    @Test(expected = GraphQLClientException.class)
+    @Test
     public void incorrectHttpResponseCode() throws Exception {
-        when(httpClient.execute(any(HttpUriRequest.class))).thenReturn(httpResponse);
-        when(httpResponse.getEntity().getContent()).thenReturn(IOUtils
-                .toInputStream("incorrect value", "UTF-8"));
-        when(httpResponse.getStatusLine().getStatusCode()).thenReturn(HttpStatus.SC_BAD_REQUEST);
+        assertThrows(GraphQLClientException.class, () -> {
+            when(httpClient.execute(any(HttpUriRequest.class))).thenReturn(httpResponse);
+            when(httpResponse.getEntity().getContent()).thenReturn(IOUtils
+                    .toInputStream("incorrect value", "UTF-8"));
+            when(httpResponse.getStatusLine().getStatusCode()).thenReturn(HttpStatus.SC_BAD_REQUEST);
 
-        client.execute(REQUEST, DEFAULT_TIMEOUT);
+            client.execute(REQUEST, DEFAULT_TIMEOUT);
+        });
     }
-
 }
