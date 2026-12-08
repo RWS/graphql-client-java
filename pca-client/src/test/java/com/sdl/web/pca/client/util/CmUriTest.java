@@ -1,8 +1,9 @@
 package com.sdl.web.pca.client.util;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class CmUriTest {
 
@@ -37,14 +38,14 @@ public class CmUriTest {
         assertEquals(111, uri.getVersion());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testIncorrectNamespace() {
-        new CmUri("incorrect:12-34-128");
+        assertThrows(IllegalArgumentException.class, () -> new CmUri("incorrect:12-34-128"));
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testIncorrectItemType() {
-        new CmUri("ish:12-34-555");
+        assertThrows(IllegalArgumentException.class, () -> new CmUri("ish:12-34-555"));
     }
 
     @Test

@@ -1,5 +1,5 @@
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sdl.web.pca.client.DefaultGraphQLClient;
@@ -66,7 +66,7 @@ public class Program {
                 JsonParser parser = new JsonParser();
                 JsonObject jsonObject = (JsonObject) parser.parse(jsonResponse);
                 JsonObject dataObject = jsonObject.getAsJsonObject("data").getAsJsonObject("__schema");
-                ObjectMapper objectMapper = new ObjectMapper();
+                ObjectMapper objectMapper = JsonMapper.builder().build();
                 GraphQLSchema schema = objectMapper.readValue(dataObject.toString(), GraphQLSchema.class);
 
                 generateSchemaClasses(schema, ns, outputFile);

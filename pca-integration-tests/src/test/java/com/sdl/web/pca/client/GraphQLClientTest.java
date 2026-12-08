@@ -1,8 +1,9 @@
 package com.sdl.web.pca.client;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableMap;
 import com.sdl.web.pca.client.contentmodel.ContextData;
 import com.sdl.web.pca.client.contentmodel.Pagination;
@@ -197,7 +198,7 @@ public class GraphQLClientTest {
 
         String variables = prop.getProperty("ITEMTYPES_VARIABLES");
         HashMap<String, Object> variablesMap =
-                new ObjectMapper().readValue(variables, HashMap.class);
+                JsonMapper.builder().build().readValue(variables, HashMap.class);
         GraphQLRequest request = new GraphQLRequest(query, variablesMap);
 
         client = new DefaultGraphQLClient(prop.getProperty("GRAPHQL_SERVER_ENDPOINT"), null);
@@ -390,7 +391,7 @@ public class GraphQLClientTest {
     }
 
     @Test
-    public void executeGenericRequest() throws JsonProcessingException, UnauthorizedException, GraphQLClientException {
+    public void executeGenericRequest() throws JacksonException, UnauthorizedException, GraphQLClientException {
 
         // Array of component Tcms
         String componentIds[] = { "236", "240", "292", "303", "343" };
@@ -416,10 +417,10 @@ public class GraphQLClientTest {
         String resultString = publicContentApi.execute(request);
         System.out.println(resultString);
         // Read JSON result to extract each component presentation
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         JsonNode resultJson = mapper.readTree(resultString);
         JsonNode dataNode = resultJson.at("/data");
-        Iterator<JsonNode> componentPresentations = dataNode.elements();
+        Iterator<JsonNode> componentPresentations = dataNode.values().iterator();
         componentPresentations.forEachRemaining(componentPresentation -> {
             System.out.println(componentPresentation.at("/rawContent").at("/data"));
 

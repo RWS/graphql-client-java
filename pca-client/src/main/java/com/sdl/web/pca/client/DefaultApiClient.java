@@ -1,9 +1,12 @@
 package com.sdl.web.pca.client;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 import com.google.common.base.Strings;
 import com.sdl.web.pca.client.contentmodel.ContextData;
 import com.sdl.web.pca.client.contentmodel.Pagination;
@@ -45,7 +48,6 @@ import com.sdl.web.pca.client.util.CmUri;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -58,10 +60,10 @@ import static com.sdl.web.pca.client.modelserviceplugin.ClaimHelper.createClaimT
 
 public class DefaultApiClient implements ApiClient, GraphQLClient {
     private static final Logger LOG = LoggerFactory.getLogger(DefaultApiClient.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = createMapper();
 
-    private GraphQLClient client;
-    private int requestTimeout;
+    private final GraphQLClient client;
+    private final int requestTimeout;
 
     private ContextData globalContextData = new ContextData();
     private ContentType defaultContentType = ContentType.MODEL;
@@ -71,17 +73,25 @@ public class DefaultApiClient implements ApiClient, GraphQLClient {
     private String tcdlLinkUrlPrefix = null;
     private String tcdlBinaryLinkUrlPrefix = null;
 
-    static {
-        SimpleModule module = new SimpleModule() {
+    private static ObjectMapper createMapper() {
+        SimpleModule module = new SimpleModule("DefaultApiClientModule") {
             public Object getTypeId() {
                 return DefaultApiClient.class.getName();
             }
         };
-        module.addDeserializer(SitemapItem.class, new SitemapDeserializer(SitemapItem.class, MAPPER));
-        module.addDeserializer(ContentComponent.class, new ContentComponentDeserializer(ContentComponent.class, MAPPER));
-        module.addDeserializer(Item.class, new ItemDeserializer(Item.class, MAPPER));
-        MAPPER.registerModule(module);
+        module.addDeserializer(SitemapItem.class, new SitemapDeserializer(SitemapItem.class));
+        module.addDeserializer(ContentComponent.class, new ContentComponentDeserializer(ContentComponent.class));
+        module.addDeserializer(Item.class, new ItemDeserializer(Item.class));
+
+        ObjectMapper mapper = JsonMapper.builder()
+                .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .disable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                .disable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
+                .disable(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY)
+                .addModule(module)
+                .build();
         LOG.info("Custom deserializers are loaded");
+        return mapper;
     }
 
     public DefaultApiClient(GraphQLClient graphQLClient) {
@@ -419,7 +429,7 @@ public class DefaultApiClient implements ApiClient, GraphQLClient {
                 .withTimeout(requestTimeout)
                 .build();
 
-        return getJsonResult(graphQLRequest, "/data/pageLink/url").asText();
+        return getJsonResult(graphQLRequest, "/data/pageLink/url").asString();
     }
 
     @Override
@@ -438,7 +448,7 @@ public class DefaultApiClient implements ApiClient, GraphQLClient {
                 .withTimeout(requestTimeout)
                 .build();
 
-        return getJsonResult(graphQLRequest, "/data/componentLink/url").asText();
+        return getJsonResult(graphQLRequest, "/data/componentLink/url").asString();
     }
 
     @Override
@@ -455,7 +465,7 @@ public class DefaultApiClient implements ApiClient, GraphQLClient {
                 .withTimeout(requestTimeout)
                 .build();
 
-        return getJsonResult(graphQLRequest, "/data/binaryLink/url").asText();
+        return getJsonResult(graphQLRequest, "/data/binaryLink/url").asString();
     }
 
     @Override
@@ -474,7 +484,7 @@ public class DefaultApiClient implements ApiClient, GraphQLClient {
                 .withTimeout(requestTimeout)
                 .build();
 
-        return getJsonResult(graphQLRequest, "/data/dynamicComponentLink/url").asText();
+        return getJsonResult(graphQLRequest, "/data/dynamicComponentLink/url").asString();
     }
 
     @Override
@@ -599,7 +609,7 @@ public class DefaultApiClient implements ApiClient, GraphQLClient {
         JsonNode result = getJsonResult(request, path);
         try {
             return MAPPER.treeToValue(result, clazz);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new ApiClientException("Unable map result to " + clazz.getName() + ": " + result.toString(), e);
         }
     }
@@ -616,7 +626,7 @@ public class DefaultApiClient implements ApiClient, GraphQLClient {
                 LOG.error("Could not perform query on " + path);
             }
             try {
-                Thread.currentThread().sleep(200);
+                Thread.sleep(200);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
@@ -632,8 +642,6 @@ public class DefaultApiClient implements ApiClient, GraphQLClient {
             return resultJson.at(path);
         } catch (GraphQLClientException e) {
             throw new ApiClientException("Unable to execute query: " + request, e);
-        } catch (IOException e) {
-            throw new ApiClientException("Unable to deserialize result for query " + request, e);
         }
     }
 

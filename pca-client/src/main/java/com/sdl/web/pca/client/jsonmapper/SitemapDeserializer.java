@@ -1,37 +1,29 @@
 package com.sdl.web.pca.client.jsonmapper;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.deser.std.StdDeserializer;
+
 import com.sdl.web.pca.client.contentmodel.generated.PageSitemapItem;
 import com.sdl.web.pca.client.contentmodel.generated.SitemapItem;
 import com.sdl.web.pca.client.contentmodel.generated.TaxonomySitemapItem;
 
-import java.io.IOException;
-
 public class SitemapDeserializer extends StdDeserializer<SitemapItem> {
-    private ObjectMapper mapper;
 
-    public SitemapDeserializer(Class<SitemapItem> itemClass, ObjectMapper mapper) {
+    public SitemapDeserializer(Class<SitemapItem> itemClass) {
         super(itemClass);
-        this.mapper = mapper;
     }
 
     @Override
-    public SitemapItem deserialize(JsonParser parser, DeserializationContext context) throws IOException {
-        JsonNode node = parser.getCodec().readTree(parser);
+    public SitemapItem deserialize(JsonParser parser, DeserializationContext context) {
+        JsonNode node = context.readTree(parser);
 
-        String type = node.get("type").asText();
-        switch (type) {
-            case "TaxonomyNode":
-                return mapper.treeToValue(node, TaxonomySitemapItem.class);
-            case "Page":
-                return mapper.treeToValue(node, PageSitemapItem.class);
-            default:
-                throw new JsonMappingException(parser, "Unable to deserialize SitemapItem " + type);
-        }
+        String type = node.get("type").asString();
+        return switch (type) {
+            case "TaxonomyNode" -> context.readTreeAsValue(node, TaxonomySitemapItem.class);
+            case "Page" -> context.readTreeAsValue(node, PageSitemapItem.class);
+            default -> context.reportInputMismatch(SitemapItem.class, "Unable to deserialize SitemapItem " + type);
+        };
     }
 }

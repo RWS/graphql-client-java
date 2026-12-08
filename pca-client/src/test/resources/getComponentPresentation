@@ -1,0 +1,17 @@
+{
+	"data": {
+		"componentPresentation": {
+			"id": "tcm:8-1458-16-9195",
+			"itemId": 1458,
+			"itemType": 16,
+			"namespaceId": 1,
+			"publicationId": 8,
+			"owningPublicationId": 8,
+			"title": "Test Component",
+			"componentTemplate": {
+				"itemId": 9195,
+				"title": "Test Template"
+			}
+		}
+	}
+}

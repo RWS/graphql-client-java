@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class TestUtils {
     private TestUtils() {
@@ -15,6 +15,7 @@ public class TestUtils {
     public static String loadFromResource(String fileName) {
         try {
             InputStream fileInputStream = TestUtils.class.getResourceAsStream("/" + fileName);
+            assert fileInputStream != null;
             return IOUtils.toString(fileInputStream, UTF_8);
         } catch (IOException e) {
             throw new RuntimeException(e);

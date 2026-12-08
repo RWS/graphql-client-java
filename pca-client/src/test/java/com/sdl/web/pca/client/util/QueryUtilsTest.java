@@ -1,10 +1,10 @@
 package com.sdl.web.pca.client.util;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static com.sdl.web.pca.client.TestUtils.assertEqualsIgnoreSpaces;
 import static com.sdl.web.pca.client.TestUtils.loadFromResource;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class QueryUtilsTest {
     private static final String RECURSE_FRAGMENT = loadFromResource("RecurseFragment");

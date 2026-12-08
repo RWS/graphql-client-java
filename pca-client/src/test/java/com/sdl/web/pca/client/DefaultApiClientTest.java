@@ -1,6 +1,8 @@
 package com.sdl.web.pca.client;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.jupiter.api.BeforeEach;
+import org.mockito.Mockito;
+import tools.jackson.databind.JsonNode;
 import com.sdl.web.pca.client.contentmodel.ContextData;
 import com.sdl.web.pca.client.contentmodel.Pagination;
 import com.sdl.web.pca.client.contentmodel.enums.ContentIncludeMode;
@@ -28,52 +30,63 @@ import com.sdl.web.pca.client.contentmodel.generated.TaxonomySitemapItem;
 import com.sdl.web.pca.client.request.GraphQLRequest;
 import com.sdl.web.pca.client.util.CmUri;
 import com.sdl.web.pca.client.util.ItemTypes;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
-import org.mockito.runners.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static com.sdl.web.pca.client.TestUtils.assertEqualsIgnoreSpaces;
 import static com.sdl.web.pca.client.TestUtils.loadFromResource;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.mockito.Matchers.any;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class DefaultApiClientTest {
 
     @Mock
     private GraphQLClient graphQlClient;
 
-    @InjectMocks
-    private DefaultApiClient publicContentApi = new DefaultApiClient(graphQlClient);
+    private DefaultApiClient publicContentApi;
 
-
-
-    @Ignore("To be fixed")
-    @Test
-    public void getComponentPresentation() {
-        ComponentPresentation result = publicContentApi.getComponentPresentation(ContentNamespace.Sites, 8, 1458,
-                9195, "", ContentIncludeMode.EXCLUDE, null);
+    @BeforeEach
+    void setUp() {
+        publicContentApi = new DefaultApiClient(graphQlClient);
     }
 
-    @Ignore("To be fixed")
     @Test
-    public void getComponentPresentations() {
+    public void getComponentPresentation() throws Exception {
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
+                .thenReturn(loadFromResource("getComponentPresentation"));
+
+        ComponentPresentation result = publicContentApi.getComponentPresentation(ContentNamespace.Sites, 8, 1458,
+                9195, "", ContentIncludeMode.EXCLUDE, null);
+
+        assertNotNull(result);
+        assertEquals(1458, result.getItemId());
+        assertEquals(8, result.getPublicationId());
+    }
+
+    @Test
+    public void getComponentPresentations() throws Exception {
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
+                .thenReturn(loadFromResource("getComponentPresentations"));
+
         ComponentPresentationConnection result = publicContentApi.getComponentPresentations(ContentNamespace.Sites, 8,
                 new InputComponentPresentationFilter(), null, null, "", ContentIncludeMode.EXCLUDE, new ContextData());
+
+        assertNotNull(result);
+        assertEquals(1, result.getEdges().size());
+        assertEquals(1458, result.getEdges().get(0).getNode().getItemId());
     }
 
     @Test
     public void getPageById() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getPageById"));
 
         Page result = publicContentApi.getPage(ContentNamespace.Sites, 8, 640,
@@ -87,7 +100,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void getPageByUrl() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getPageByUrl"));
 
         Page result = publicContentApi.getPage(ContentNamespace.Sites, 8, "/index.html",
@@ -101,7 +114,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void getPageByCmUri() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getPageByCmUri"));
 
         Page result = publicContentApi.getPage(new CmUri("tcm:8-640-64"),
@@ -115,7 +128,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void getPages() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getPages"));
 
         PageConnection result = publicContentApi.getPages(ContentNamespace.Sites, new Pagination(), "/index.html", "",
@@ -129,7 +142,7 @@ public class DefaultApiClientTest {
     @Test
     public void getPageModelDataByUrl() throws Exception {
         String expected = loadFromResource("getPageModelDataByUrlExpected");
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getPageModelDataByUrl"));
 
         JsonNode result = publicContentApi.getPageModelData(ContentNamespace.Sites, 1082,
@@ -142,7 +155,7 @@ public class DefaultApiClientTest {
     @Test
     public void getPageModelDataById() throws Exception {
         String expected = loadFromResource("getPageModelDataByIdExpected");
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getPageModelDataById"));
 
         JsonNode result = publicContentApi.getPageModelData(ContentNamespace.Sites, 1082, 640,
@@ -154,7 +167,7 @@ public class DefaultApiClientTest {
     @Test
     public void getEntityModelData() throws Exception {
         String expected = loadFromResource("getEntityModelDataExpected");
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getEntityModelData"));
 
         JsonNode result = publicContentApi.getEntityModelData(ContentNamespace.Sites, 8, 1458, 9195,
@@ -165,7 +178,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void getSitemap() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getSitemap"));
 
         TaxonomySitemapItem result = publicContentApi.getSitemap(ContentNamespace.Sites, 8, 2,
@@ -178,7 +191,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void getSitemapSubtree() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getSitemapSubtree"));
 
         TaxonomySitemapItem[] result = publicContentApi.getSitemapSubtree(ContentNamespace.Sites, 8, "t2680-k10019",
@@ -191,7 +204,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void getBinaryComponentById() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getBinaryComponentById"));
 
         BinaryComponent result = publicContentApi.getBinaryComponent(ContentNamespace.Sites, 8, 756,
@@ -205,7 +218,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void getBinaryComponentByUri() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getBinaryComponentById"));
 
         BinaryComponent result = publicContentApi.getBinaryComponent(ContentNamespace.Sites, 8,
@@ -219,7 +232,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void getBinaryComponentCmUri() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getBinaryComponentCmUri"));
 
         BinaryComponent result = publicContentApi.getBinaryComponent(new CmUri("tcm:8-756-16"), null, new ContextData());
@@ -233,7 +246,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void executeItemQueryPage() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("executeItemQueryPage"));
 
         InputItemFilter filter = new InputItemFilter();
@@ -254,7 +267,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void executeItemQueryComponent() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("executeItemQueryComponent"));
 
         InputItemFilter filter = new InputItemFilter();
@@ -275,7 +288,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void executeItemQueryKeyword() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("executeItemQueryKeyword"));
 
         InputItemFilter filter = new InputItemFilter();
@@ -296,8 +309,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void executeItemQueryPublication() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
-                .thenReturn(loadFromResource("executeItemQueryPublication"));
+        Mockito.when(graphQlClient.execute((GraphQLRequest) any())).thenReturn(loadFromResource("executeItemQueryPublication"));
 
         InputItemFilter filter = new InputItemFilter();
         filter.setNamespaceIds(Collections.singletonList(ContentNamespace.Sites.getNameSpaceValue()));
@@ -318,7 +330,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void resolvePageLink() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("resolvePageLink"));
 
         String result = publicContentApi.resolvePageLink(ContentNamespace.Sites, 8, 4447, true);
@@ -327,7 +339,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void resolveComponentLink() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("resolveComponentLink"));
 
         String result = publicContentApi.resolveComponentLink(ContentNamespace.Sites, 8, 3286, 640, 3292, true);
@@ -336,7 +348,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void resolveBinaryLink() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("resolveBinaryLink"));
 
         String result = publicContentApi.resolveBinaryLink(ContentNamespace.Sites, 8, 756, "[#def#]", true);
@@ -345,7 +357,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void resolveDynamicComponentLink() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("resolveDynamicComponentLink"));
 
         String result = publicContentApi.resolveDynamicComponentLink(ContentNamespace.Sites, 1082, 4569, 4565, 9195, true);
@@ -354,7 +366,7 @@ public class DefaultApiClientTest {
 
     @Test
     public void getPublicationMapping() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class)))
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
                 .thenReturn(loadFromResource("getPublicationMapping"));
 
         PublicationMapping result = publicContentApi.getPublicationMapping(ContentNamespace.Sites, "http://localhost:8882/");
@@ -363,7 +375,8 @@ public class DefaultApiClientTest {
 
     @Test
     public void getPublication() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class))).thenReturn(loadFromResource("getPublication"));
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
+                .thenReturn(loadFromResource("getPublication"));
 
         Publication result = publicContentApi.getPublication(ContentNamespace.Sites, 8, "", new ContextData());
         assertNotNull(result);
@@ -376,7 +389,8 @@ public class DefaultApiClientTest {
 
     @Test
     public void getPublications() throws Exception {
-        when(graphQlClient.execute(any(GraphQLRequest.class))).thenReturn(loadFromResource("getPublications"));
+        Mockito.when(graphQlClient.execute(any(GraphQLRequest.class)))
+                .thenReturn(loadFromResource("getPublications"));
 
         Pagination pagination = new Pagination();
         pagination.setFirst(1);
