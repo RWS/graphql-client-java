@@ -9,6 +9,7 @@
     </parent>
 
     <artifactId>pca-model-generator</artifactId>
+    <name>pca-model-generator</name>
 
     <dependencies>
         <dependency>
